@@ -16,8 +16,8 @@
   --warn: 180 83 9;
   --danger: 185 28 28;
   --info: 29 78 216;
-  --font-body: "Inter";
-  --font-heading: "Inter";
+  --font-body: var(--font-inter), "Inter";
+  --font-heading: var(--font-inter), "Inter";
   color-scheme: light;
 }
 

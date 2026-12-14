@@ -37,7 +37,7 @@ export default async function Compartir({ params }: { params: Promise<{ token: s
   return (
     <div style={brandCssVars(w.brand)} data-theme={w.brand.theme} className="min-h-screen bg-bg text-ink">
       { }
-      <link rel="stylesheet" href={googleFontsHref(w.brand)} />
+      {googleFontsHref(w.brand) && <link rel="stylesheet" href={googleFontsHref(w.brand)!} />}
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-4xl flex-col items-center gap-3 px-4 py-8 text-center">
           {w.logo_url && (

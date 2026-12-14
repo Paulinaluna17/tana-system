@@ -15,7 +15,7 @@ export function PasswordForm() {
     <Card className="mt-4">
       <CardHeader>
         <CardTitle>Cambiar contraseña</CardTitle>
-        <p className="text-sm text-muted">Mínimo 8 caracteres. Después podés entrar con “entrar con contraseña”.</p>
+        <p className="text-sm text-muted">Mínimo 8 caracteres. Después entrás con tu email y esta contraseña.</p>
       </CardHeader>
       <CardContent className="space-y-3">
         <Field label="Nueva contraseña" htmlFor="pw1">

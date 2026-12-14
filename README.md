@@ -74,7 +74,7 @@ Levantá la app:
 npm run dev
 ```
 
-Entrá a http://localhost:3000 con alguno de estos usuarios de prueba (contraseña **`tana1234`**, usando “Equipo de Tana: entrar con contraseña”):
+Entrá a http://localhost:3000 con alguno de estos usuarios de prueba. Los clientes entran **solo con su email**; el equipo de Tana además pone su contraseña (**`tana1234`** en local):
 
 | Usuario | Qué ve |
 |---|---|
@@ -206,7 +206,9 @@ Después: **Generar mes desde plantilla** y a planificar. En **Marca y ajustes**
 
 ## 7. Preguntas frecuentes
 
-**¿Al cliente no le llega el link para entrar?**  Revisá spam. Si no aparece, en **Usuarios** tocá **Link de acceso** y mandáselo por WhatsApp (sirve una sola vez).
+**¿Cómo entra un cliente?**  Escribe su email en la pantalla de ingreso y entra directo, sin contraseña ni mails. Solo funcionan los emails que Tana habilitó en la pestaña **Usuarios** de cada cliente. El equipo de Tana, como ve todos los clientes y los pagos, además pone su contraseña.
+
+**¿Puedo tenerlo como app en el celular?**  Sí: en el celular, abrí el sitio y elegí “Agregar a pantalla de inicio” (Safari: botón compartir; Chrome: menú ⋮). Se abre como una app, con el ícono de Tana.
 
 **¿El cliente puede ver las notas internas?**  No. Están en una tabla separada protegida por la base de datos (no solo ocultas en la pantalla). Los comentarios marcados como “nota interna” tampoco.
 

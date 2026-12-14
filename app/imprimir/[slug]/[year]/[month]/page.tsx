@@ -37,7 +37,7 @@ export default async function PrintMonth({ params }: { params: Promise<{ slug: s
   return (
     <div style={brandCssVars(w.brand)} data-theme={w.brand.theme} className="bg-bg text-ink">
       { }
-      <link rel="stylesheet" href={googleFontsHref(w.brand)} />
+      {googleFontsHref(w.brand) && <link rel="stylesheet" href={googleFontsHref(w.brand)!} />}
       <PrintButton />
       <section className="print-page relative flex min-h-[190mm] flex-col items-center justify-center gap-6 p-10 text-center">
         {w.logo_url && (

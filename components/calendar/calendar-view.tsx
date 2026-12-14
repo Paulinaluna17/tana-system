@@ -80,7 +80,7 @@ export function CalendarView(props: CalendarProps) {
     try {
       const saved = localStorage.getItem(`tana-view-${mode}`) as View | null;
       if (saved && views.some((v) => v.key === saved)) setView(saved);
-      else if (window.innerWidth < 640) setView("lista");
+      else if (window.innerWidth < 640) setView("mes");
     } catch {
       /* sin storage: queda la vista por defecto */
     }
@@ -170,7 +170,15 @@ export function CalendarView(props: CalendarProps) {
   const content = (
     <>
       {view === "mes" && (
-        <MonthGrid {...props} grid={grid} byDay={byDay} typeById={typeById} today={today} now={now} />
+        <>
+          {/* Celular: grilla compacta con puntitos + piezas del día elegido */}
+          <div className="sm:hidden">
+            <MobileMonth {...props} grid={grid} byDay={byDay} typeById={typeById} today={today} now={now} />
+          </div>
+          <div className="hidden sm:block">
+            <MonthGrid {...props} grid={grid} byDay={byDay} typeById={typeById} today={today} now={now} />
+          </div>
+        </>
       )}
       {view === "semana" && (
         <WeekView {...props} weeks={weeks} byDay={byDay} typeById={typeById} today={today} now={now} />
@@ -508,6 +516,144 @@ function WeekCard({ item, p, admin }: { item: CalItem; p: InnerProps; admin: boo
         <StatusBadge status={item.status} client={!admin} />
       </div>
     </div>
+  );
+}
+
+/** Mes compacto para el celular: cada día muestra puntitos con el color de cada pieza; al tocarlo, se listan abajo. */
+function MobileMonth(p: InnerProps & { grid: { key: string; inMonth: boolean }[][] }) {
+  const monthKeys = p.grid.flat().filter((d) => d.inMonth).map((d) => d.key);
+  const initial = monthKeys.includes(p.today) ? p.today : (monthKeys.find((k) => p.byDay[k]?.length) ?? monthKeys[0]);
+  const [selected, setSelected] = useState(initial);
+  useEffect(() => setSelected(initial), [initial]);
+  const dayItems = p.byDay[selected] ?? [];
+  const admin = p.mode === "admin";
+  return (
+    <div className="space-y-3">
+      <div className="rounded-2xl border border-line bg-surface p-2">
+        <div className="mb-1 grid grid-cols-7 text-center text-[11px] font-semibold uppercase text-muted">
+          {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => (
+            <span key={i}>{d}</span>
+          ))}
+        </div>
+        <div className="grid grid-cols-7 gap-y-1">
+          {p.grid.flat().map((d) => {
+            const list = d.inMonth ? (p.byDay[d.key] ?? []) : [];
+            const isSel = d.key === selected;
+            const isToday = d.key === p.today;
+            const past = d.key < p.today;
+            const allDone = list.length > 0 && list.every((i) => isStruck(i, p.now));
+            const late = list.some((i) => getTimeState(i, p.now) === "atrasada");
+            return (
+              <button
+                key={d.key}
+                type="button"
+                disabled={!d.inMonth}
+                onClick={() => setSelected(d.key)}
+                aria-pressed={isSel}
+                aria-label={`Ver ${formatDateKeyLong(d.key).toLowerCase()}${list.length ? `, ${list.length} pieza${list.length > 1 ? "s" : ""}` : ""}`}
+                className={cn(
+                  "flex h-14 flex-col items-center justify-start gap-1 rounded-xl pt-1.5 transition-colors",
+                  !d.inMonth && "opacity-0",
+                  isSel && "bg-accent text-accent-ink",
+                  !isSel && isToday && "ring-2 ring-inset ring-accent",
+                )}
+              >
+                <span className={cn("text-sm font-semibold leading-none", !isSel && past && "text-muted", allDone && !isSel && "line-through")}>
+                  {d.inMonth ? Number(d.key.slice(8)) : ""}
+                </span>
+                <span className="flex max-w-full flex-wrap justify-center gap-0.5 px-0.5">
+                  {list.slice(0, 4).map((i) => (
+                    <span
+                      key={i.id}
+                      className={cn("size-1.5 rounded-full", late && !isSel && "ring-1 ring-danger")}
+                      style={{ background: isSel ? "currentColor" : p.typeById[i.content_type_id]?.color, border: `1px solid ${isSel ? "transparent" : (p.typeById[i.content_type_id]?.text_color ?? "#000")}33` }}
+                    />
+                  ))}
+                  {list.length > 4 && <span className="text-[9px] leading-none">+{list.length - 4}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <section aria-live="polite">
+        <h3 className="mb-2 text-sm font-semibold">
+          {formatDateKeyLong(selected)}
+          {selected === p.today && <span className="ml-1 text-accent">· Hoy</span>}
+        </h3>
+        {dayItems.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-line p-5 text-center text-sm text-muted">
+            Nada programado este día.
+            {admin && (
+              <AddDayButton workspaceId={p.workspaceId} dateKey={selected} />
+            )}
+          </div>
+        ) : (
+          <ul className="space-y-2">
+            {dayItems.map((it) => (
+              <MobileItemRow key={it.id} item={it} p={p} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function AddDayButton({ workspaceId, dateKey }: { workspaceId: string; dateKey: string }) {
+  const [pending, start] = useTransition();
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      className="mt-2 w-full"
+      disabled={pending}
+      onClick={() =>
+        start(async () => {
+          const res = await createItemAt(workspaceId, dateKey);
+          if (res?.error) toast.error(res.error);
+        })
+      }
+    >
+      <Plus /> Agregar pieza
+    </Button>
+  );
+}
+
+function MobileItemRow({ item: it, p }: { item: CalItem; p: InnerProps }) {
+  const t = p.typeById[it.content_type_id];
+  const struck = isStruck(it, p.now);
+  const late = getTimeState(it, p.now) === "atrasada";
+  const urgent = isUrgentApproval(it, p.leadDays, p.now);
+  const admin = p.mode === "admin";
+  return (
+    <li>
+      <Link
+        href={`${p.itemHref}${it.id}`}
+        className={cn("flex items-start gap-3 rounded-2xl border border-line bg-surface p-3 active:bg-ink/5", late && "border-danger/50")}
+      >
+        <span
+          className="mt-0.5 w-[4.5rem] shrink-0 rounded-lg px-1.5 py-1 text-center text-[11px] font-bold uppercase"
+          style={{ background: t?.color, color: t?.text_color, border: `1px solid ${t?.text_color}33` }}
+        >
+          {t?.label}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={cn("block text-xs text-muted", struck && "line-through")}>{arTime(it.publish_at)} hs</span>
+          <span className={cn("block font-medium leading-snug", struck && "text-muted line-through")}>
+            {struck && <Check className="mr-1 inline size-4 text-ok" aria-label="Publicada" />}
+            {it.title || t?.label}
+          </span>
+          <span className="mt-1 flex flex-wrap gap-1">
+            <StatusBadge status={it.status} client={!admin} />
+            {late && <LateBadge />}
+            {urgent && <UrgentBadge />}
+            {it.updated && <UpdatedBadge />}
+          </span>
+        </span>
+        <ChevronRight className="mt-3 size-4 shrink-0 text-muted" aria-hidden />
+      </Link>
+    </li>
   );
 }
 

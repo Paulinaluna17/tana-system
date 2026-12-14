@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LogOut } from "lucide-react";
+import { signOut } from "@/app/actions/auth";
 import { requireSession, homeFor } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
 import { ProfileForm } from "@/components/misc/profile-form";
@@ -16,7 +17,13 @@ export default async function Perfil() {
       </Link>
       <PageHeader title="Mi perfil" subtitle={s.email} />
       <ProfileForm initial={{ full_name: s.profile.full_name ?? "", notify_email: s.profile.notify_email, weekly_digest: s.profile.weekly_digest }} />
-      <PasswordForm />
+      {/* Los clientes entran solo con su email; la contraseña es para el equipo de Tana. */}
+      {s.isAdmin && <PasswordForm />}
+      <form action={signOut} className="mt-6">
+        <button className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-line text-sm text-muted hover:bg-ink/5">
+          <LogOut className="size-4" /> Salir
+        </button>
+      </form>
     </main>
   );
 }

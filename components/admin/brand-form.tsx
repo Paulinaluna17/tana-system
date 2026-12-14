@@ -14,7 +14,7 @@ export function BrandPreview({ brand, logo, name }: { brand: Brand; logo: string
   return (
     <div className="space-y-2">
       { }
-      <link rel="stylesheet" href={googleFontsHref(brand)} />
+      {googleFontsHref(brand) && <link rel="stylesheet" href={googleFontsHref(brand)!} />}
       <div style={brandCssVars(brand)} data-theme={brand.theme} className="overflow-hidden rounded-2xl border border-line">
         <div className="flex items-center gap-3 border-b border-line bg-bg p-3">
           {logo ? (

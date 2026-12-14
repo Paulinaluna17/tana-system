@@ -5,6 +5,7 @@ import { brandCssVars, googleFontsHref } from "@/lib/brand";
 import { NavLink } from "@/components/shell/nav-link";
 import { NotificationBell } from "@/components/shell/bell";
 import { LiveRefresh } from "@/components/shell/live-refresh";
+import { PortalBottomNav } from "@/components/portal/bottom-nav";
 import { signOut } from "@/app/actions/auth";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -24,8 +25,7 @@ export default async function PortalLayout({
   const base = `/portal/${slug}`;
   return (
     <div style={brandCssVars(w.brand)} data-theme={w.brand.theme} className="min-h-screen bg-bg text-ink">
-      { }
-      <link rel="stylesheet" href={googleFontsHref(w.brand)} />
+      {googleFontsHref(w.brand) && <link rel="stylesheet" href={googleFontsHref(w.brand)!} />}
       <LiveRefresh workspaceId={w.id} />
       {role === "admin" && (
         <div className="bg-ink px-4 py-1.5 text-center text-xs text-bg no-print">
@@ -36,11 +36,11 @@ export default async function PortalLayout({
         </div>
       )}
       <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur no-print">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2">
+        <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
           <Link href={base} className="flex shrink-0 items-center gap-2" aria-label={`Inicio de ${w.name}`}>
             {w.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={w.logo_url} alt={w.name} className="h-10 w-auto max-w-[7rem] object-contain" />
+              <img src={w.logo_url} alt={w.name} className="h-9 w-auto max-w-[6.5rem] object-contain sm:h-10 sm:max-w-[7rem]" />
             ) : (
               <span className="font-display text-xl font-semibold">{w.name}</span>
             )}
@@ -51,14 +51,14 @@ export default async function PortalLayout({
             <UserCircle className="size-5" />
           </Link>
           {session && (
-            <form action={signOut}>
+            <form action={signOut} className="hidden sm:block">
               <button className="inline-flex size-10 items-center justify-center rounded-xl hover:bg-ink/5" aria-label="Salir">
                 <LogOut className="size-5" />
               </button>
             </form>
           )}
         </div>
-        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 pb-2" aria-label="Secciones">
+        <nav className="mx-auto hidden max-w-5xl gap-1 overflow-x-auto px-3 pb-2 sm:flex" aria-label="Secciones">
           <NavLink href={base} exact>
             <Home /> Inicio
           </NavLink>
@@ -76,8 +76,9 @@ export default async function PortalLayout({
           </NavLink>
         </nav>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
-      <footer className="pb-8 text-center text-xs text-muted no-print">Hecho por Tana Studio</footer>
+      <main className="mx-auto max-w-5xl px-4 pb-28 pt-4 sm:pb-6 sm:pt-6">{children}</main>
+      <footer className="hidden pb-8 text-center text-xs text-muted no-print sm:block">Hecho por Tana Studio</footer>
+      <PortalBottomNav slug={slug} />
     </div>
   );
 }

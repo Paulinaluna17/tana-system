@@ -96,10 +96,13 @@ export function ClientPieceActions({
   if (!awaiting && !needsMaterial && !canRequest) return null;
 
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-3 sm:flex-row sm:flex-wrap sm:items-center">
+    <>
+    {/* Espacio para que la barra fija no tape el final del contenido en el celular */}
+    <div className="h-0 sm:hidden" aria-hidden />
+    <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex gap-2 border-t border-line bg-bg/95 p-3 backdrop-blur sm:static sm:z-auto sm:flex-row sm:flex-wrap sm:items-center sm:rounded-2xl sm:border sm:bg-surface sm:backdrop-blur-none [&>*]:flex-1 sm:[&>*]:flex-none">
       {awaiting && (
         <Button
-          size="lg"
+          size="lg" className="px-3 sm:px-5"
           variant="success"
           disabled={pending}
           onClick={() => start(async () => done("¡Aprobada! Gracias 🙌")(await approveItem(itemId)))}
@@ -110,8 +113,8 @@ export function ClientPieceActions({
       {canRequest && (
         <Dialog>
           <DialogTrigger asChild>
-            <Button size="lg" variant="secondary" disabled={pending}>
-              <MessageSquareWarning /> Pedir cambios
+            <Button size="lg" className="px-3 sm:px-5" variant="secondary" disabled={pending}>
+              <MessageSquareWarning /> <span className="sm:hidden">Cambios</span><span className="hidden sm:inline">Pedir cambios</span>
             </Button>
           </DialogTrigger>
           <DialogContent title="¿Qué querés cambiar?" description="Contanos con detalle así Tana lo ajusta. Te avisamos cuando esté lista.">
@@ -155,8 +158,8 @@ export function ClientPieceActions({
       {needsMaterial && (
         <Dialog>
           <DialogTrigger asChild>
-            <Button size="lg" variant="secondary">
-              <Upload /> Mandar material
+            <Button size="lg" className="px-3 sm:px-5" variant="secondary">
+              <Upload /> <span className="sm:hidden">Material</span><span className="hidden sm:inline">Mandar material</span>
             </Button>
           </DialogTrigger>
           <DialogContent title="Mandar material" description="Subí los archivos o pegá un link de Google Drive / WeTransfer.">
@@ -191,7 +194,8 @@ export function ClientPieceActions({
           </DialogContent>
         </Dialog>
       )}
-      {awaiting && <p className="text-xs text-muted sm:ml-auto">¿Dudas? Dejá un comentario abajo.</p>}
+      {awaiting && <p className="hidden text-xs text-muted sm:ml-auto sm:block">¿Dudas? Dejá un comentario abajo.</p>}
     </div>
+    </>
   );
 }

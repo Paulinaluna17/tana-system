@@ -18,7 +18,7 @@ export default async function LoginPage({
         </div>
         {error && (
           <p className="mb-4 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger" role="alert">
-            El link venció o ya se usó. Pedí uno nuevo.
+            El link venció o ya se usó. Entrá escribiendo tu email.
           </p>
         )}
         <LoginForm next={next ?? "/"} />

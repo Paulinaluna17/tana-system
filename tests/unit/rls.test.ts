@@ -4,6 +4,7 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getInvoiceStatus } from "@/lib/status";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
 const ANON =
@@ -112,7 +113,12 @@ describe("RLS: aislamiento entre clientes", () => {
 
   it("el semáforo de la base coincide con el de la app", async (ctx) => {
     if (!available) return ctx.skip();
-    const { data } = await admin.from("invoices_view").select("period, computed_status").eq("workspace_id", POPAS).order("period");
-    expect(data?.map((d) => d.computed_status)).toEqual(["pagado", "vencido", "pendiente"]);
+    const { data } = await admin
+      .from("invoices_view")
+      .select("period, computed_status, paid_at, reported_at, due_date, status_override")
+      .eq("workspace_id", POPAS)
+      .order("period");
+    expect(data?.length).toBeGreaterThan(0);
+    for (const d of data ?? []) expect(d.computed_status, d.period).toBe(getInvoiceStatus(d));
   });
 });

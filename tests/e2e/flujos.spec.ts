@@ -17,6 +17,9 @@ test("calendario de noviembre: días correctos, tachado, hoy y atrasada", async 
   await expect(page.getByLabel("Lunes 2 de noviembre", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Martes 31 de noviembre", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Atrasada").first()).toBeVisible();
+  // "Hoy" se resalta en el mes actual
+  await page.goto("/clientes/las-popas/calendario");
+  await page.getByRole("tab", { name: "Mes" }).click();
   await expect(page.getByText("Hoy", { exact: true }).first()).toBeVisible();
 });
 
@@ -24,6 +27,8 @@ test("cliente pide cambios → Tana edita → cliente ve el cambio y aprueba", a
   await login(page, "laspopas@ejemplo.com");
   await expect(page).toHaveURL(/\/portal\/las-popas/);
   await expect(page.getByText("Pendiente de vos")).toBeVisible();
+  await page.goto("/portal/las-popas/calendario?y=2026&m=11");
+  await page.getByRole("tab", { name: "Lista" }).click();
   await page.getByRole("link", { name: /De la foto al cuerpo/ }).first().click();
   await expect(page.getByText("Notas internas")).toHaveCount(0);
   await page.getByRole("button", { name: "Pedir cambios" }).click();
@@ -134,5 +139,41 @@ test("portal usable en celular (375 px) sin scroll horizontal", async ({ browser
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, path).toBeLessThanOrEqual(1);
   }
+  await ctx.close();
+});
+
+test("ingreso: email habilitado entra directo, email no habilitado no", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Tu email").fill("desconocido@ejemplo.com");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByText("Ese email no tiene acceso todavía")).toBeVisible();
+  await page.getByLabel("Tu email").fill("roma@ejemplo.com");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/portal\/roma/);
+  await expect(page.getByLabel("Contraseña")).toHaveCount(0);
+});
+
+test("el equipo de Tana necesita contraseña", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Tu email").fill("socia1@tana.studio");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByLabel("Contraseña")).toBeVisible();
+  await page.getByLabel("Contraseña").fill("incorrecta");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByText("Contraseña incorrecta")).toBeVisible();
+});
+
+test("celular: barra inferior, mes compacto y acciones de la pieza a mano", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "es-AR", timezoneId: "America/Argentina/Buenos_Aires", hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await login(page, "laspopas@ejemplo.com");
+  const nav = page.getByRole("navigation", { name: "Secciones" }).last();
+  await nav.getByRole("link", { name: "Calendario" }).click();
+  await expect(page).toHaveURL(/\/calendario/);
+  await page.goto("/portal/las-popas/calendario?y=2026&m=11");
+  await page.getByRole("button", { name: /Ver lunes 30 de noviembre/ }).click();
+  await page.getByRole("link", { name: /Carrusel conceptual/ }).click();
+  const approve = page.getByRole("button", { name: "Aprobar", exact: true });
+  await expect(approve).toBeInViewport();
   await ctx.close();
 });

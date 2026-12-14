@@ -143,6 +143,8 @@ export default async function PortalPieza({ params }: { params: Promise<{ slug: 
           </Card>
         </aside>
       </div>
+      {/* Espacio para la barra de acciones fija del celular */}
+      <div className="h-20 sm:hidden" aria-hidden />
     </div>
   );
 }

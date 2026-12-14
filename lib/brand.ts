@@ -18,15 +18,21 @@ export function brandCssVars(b: Brand): React.CSSProperties {
     ["--line" as string]: hexToRgbTriplet(mixHex(bg, text, b.theme === "dark" ? 0.18 : 0.13)),
     ["--accent" as string]: hexToRgbTriplet(accent),
     ["--accent-ink" as string]: hexToRgbTriplet(readableTextOn(accent)),
-    ["--font-body" as string]: `"${b.font || "Inter"}"`,
-    ["--font-heading" as string]: `"${b.headingFont || b.font || "Inter"}"`,
+    ["--font-body" as string]: fontVar(b.font || "Inter"),
+    ["--font-heading" as string]: fontVar(b.headingFont || b.font || "Inter"),
     background: bg,
     color: text,
   };
 }
 
-export function googleFontsHref(b: Brand): string {
-  const fams = Array.from(new Set([b.font, b.headingFont].filter(Boolean)));
+/** Inter ya viene incluida en el sitio; el resto se pide a Google Fonts solo si la marca la usa. */
+function fontVar(f: string): string {
+  return f === "Inter" ? "var(--font-inter), \"Inter\"" : `"${f}"`;
+}
+
+export function googleFontsHref(b: Brand): string | null {
+  const fams = Array.from(new Set([b.font, b.headingFont].filter((f) => f && f !== "Inter")));
+  if (!fams.length) return null;
   const q = fams.map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:wght@400;500;600;700`).join("&");
   return `https://fonts.googleapis.com/css2?${q}&display=swap`;
 }

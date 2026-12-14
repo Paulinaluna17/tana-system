@@ -15,10 +15,11 @@ export interface SessionContext {
 /** Datos de la sesión actual (cacheado por request). */
 export const getSession = cache(async (): Promise<SessionContext | null> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  // Verificación local del token (sin viaje al servidor de Auth). La base igual aplica RLS con el mismo token.
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return null;
+  const user = { id: claims.sub as string, email: (claims.email as string | undefined) ?? "" };
   const [{ data: profile }, { data: ms }] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).single(),
     supabase.from("memberships").select("workspace_id, role, workspaces(slug, name)").eq("user_id", user.id),
@@ -27,7 +28,7 @@ export const getSession = cache(async (): Promise<SessionContext | null> => {
   type MRow = { workspace_id: string; role: MemberRole; workspaces: { slug: string; name: string } | null };
   return {
     userId: user.id,
-    email: user.email ?? "",
+    email: user.email || profile.email || "",
     profile: profile as Profile,
     isAdmin: !!profile.is_tana_admin,
     memberships: ((ms ?? []) as unknown as MRow[])
@@ -54,11 +55,15 @@ export function homeFor(s: SessionContext): string {
   return "/sin-acceso";
 }
 
-/** Acceso a un cliente por slug: Tana o miembros del cliente. */
-export async function requireWorkspace(slug: string) {
-  const s = await requireSession();
+/** Acceso a un cliente por slug: Tana o miembros del cliente. Cacheado por request (layout + página no repiten consultas). */
+export const requireWorkspace = cache(async (slug: string) => {
   const supabase = await createClient();
-  const { data: ws } = await supabase.from("workspaces").select("*").eq("slug", slug).maybeSingle();
+  // Sesión y cliente se piden en paralelo.
+  const [s, { data: ws }] = await Promise.all([
+    getSession(),
+    supabase.from("workspaces").select("*").eq("slug", slug).maybeSingle(),
+  ]);
+  if (!s) redirect("/login");
   if (!ws) notFound();
   const membership = s.memberships.find((m) => m.workspace_id === ws.id);
   if (!s.isAdmin && !membership) notFound();
@@ -68,7 +73,7 @@ export async function requireWorkspace(slug: string) {
     role: (s.isAdmin ? "admin" : membership!.role) as "admin" | MemberRole,
     supabase,
   };
-}
+});
 
 /** Para Server Actions: lanza error (no redirige) si no es admin. */
 export async function assertAdmin() {
